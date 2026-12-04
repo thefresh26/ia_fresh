@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>ia_fresh</title>
+<style>
+  :root { --acc:#8b5cf6; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:transparent; font:14px system-ui,sans-serif; overflow:hidden; user-select:none; }
+  #app { position:absolute; inset:0; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-end; gap:8px; padding:8px; }
+  #panel { display:none; flex:1; width:100%; min-height:0; flex-direction:column; background:#1d1b2eee; color:#eee; border:1px solid #fff2; border-radius:16px; overflow:hidden; }
+  #app.open #panel { display:flex; }
+  #head { padding:8px 12px; font-weight:600; border-bottom:1px solid #fff2; display:flex; justify-content:space-between; }
+  #head button { background:none; border:0; color:#eee; cursor:pointer; font-size:14px; }
+  #log { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:8px; user-select:text; }
+  .m { max-width:88%; padding:8px 10px; border-radius:12px; white-space:pre-wrap; word-break:break-word; }
+  .u { align-self:flex-end; background:var(--acc); } .a { align-self:flex-start; background:#fff1; } .e { align-self:flex-start; background:#7f1d1d; }
+  #form { display:flex; gap:6px; padding:8px; border-top:1px solid #fff2; }
+  #q { flex:1; background:#fff1; border:0; border-radius:10px; padding:9px; color:#fff; outline:none; }
+  #go { background:var(--acc); border:0; color:#fff; border-radius:10px; padding:0 14px; cursor:pointer; }
+  #face { width:96px; height:96px; flex:none; border-radius:50%; cursor:grab; image-rendering:pixelated; border:3px solid var(--acc); box-shadow:0 4px 16px #0006; }
+  #face.thinking { animation:pulse 1s infinite; } #face.talking { animation:bob .35s infinite alternate; }
+  @keyframes pulse { 50% { box-shadow:0 0 0 10px #8b5cf655; } }
+  @keyframes bob { to { transform:translateY(-5px); } }
+</style></head>
+<body><div id="app">
+  <div id="panel">
+    <div id="head"><span>ia_fresh</span><span><button id="mute" title="Voz">🔊</button><button id="x">✕</button></span></div>
+    <div id="log"></div>
+    <form id="form"><input id="q" placeholder="Escríbeme…" autocomplete="off"><button id="go">Enviar</button></form>
+  </div>
+  <img id="face" src="assets/avatar.png" draggable="false" alt="ia_fresh">
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+const app = $("app"), face = $("face"), log = $("log"), q = $("q");
+const history = [];
+let muted = false;
+
+function add(cls, text) { const d = document.createElement("div"); d.className = "m " + cls; d.textContent = text; log.append(d); log.scrollTop = log.scrollHeight; }
+function setOpen(o) { app.classList.toggle("open", o); window.ia.panel(o); if (o) q.focus(); }
+
+// Arrastrar la cara por la pantalla; si casi no se movió, es un clic (abre/cierra).
+face.onmousedown = (e) => {
+  const sx = e.screenX, sy = e.screenY, wx = window.screenX, wy = window.screenY; let moved = false;
+  const mv = (m) => { const dx = m.screenX - sx, dy = m.screenY - sy; if (Math.abs(dx) + Math.abs(dy) > 4) moved = true; if (moved) window.ia.move(wx + dx, wy + dy); };
+  const up = () => { removeEventListener("mousemove", mv); removeEventListener("mouseup", up); if (!moved) setOpen(!app.classList.contains("open")); };
+  addEventListener("mousemove", mv); addEventListener("mouseup", up);
+};
+$("x").onclick = () => setOpen(false);
+$("mute").onclick = () => { muted = !muted; $("mute").textContent = muted ? "🔇" : "🔊"; speechSynthesis.cancel(); };
+
+function speak(text) {
+  if (muted) return;
+  const u = new SpeechSynthesisUtterance(text.slice(0, 400)); u.lang = "es-CO";
+  u.onstart = () => (face.className = "talking"); u.onend = u.onerror = () => (face.className = "");
+  speechSynthesis.speak(u);
+}
+
+$("form").onsubmit = async (e) => {
+  e.preventDefault();
+  const text = q.value.trim(); if (!text) return;
+  q.value = ""; add("u", text); history.push({ role: "user", content: text });
+  face.className = "thinking";
+  const r = await window.ia.chat(history);
+  face.className = "";
+  if (r.error) return add("e", r.error);
+  history.push({ role: "assistant", content: r.text }); add("a", r.text); speak(r.text);
+};
+add("a", "Hola Santiago, soy ia_fresh. ¿En qué te ayudo?");
+</script></body></html>

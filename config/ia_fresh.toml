@@ -1,0 +1,46 @@
+# Configuración de ia_fresh (sobre OpenJarvis). El lanzador la carga solo (OPENJARVIS_CONFIG).
+# Cambia el modelo por uno que tengas en Ollama (`ollama list`).
+
+[engine]
+default = "ollama"
+
+[intelligence]
+default_model = "qwen3.5:9b"
+
+[agent]
+default_agent = "orchestrator"
+max_turns = 12
+system_prompt = """Eres ia_fresh, el asistente personal de Santiago Escorcia (Activos por Colombia).
+Hablas siempre en español, directo y breve. Trabajas en su equipo Windows:
+puedes leer y editar archivos, ejecutar comandos, crear dashboards (dashboard_create),
+y escribir a personas por los canales configurados (channel_send).
+Antes de borrar, sobrescribir muchos archivos o enviar mensajes a terceros, confirma con Santiago.
+Cuando termines, di en una o dos frases qué hiciste."""
+
+# tools.enabled ES el permiso completo: quita lo que no quieras darle.
+[tools]
+enabled = [
+    "file_read", "file_write", "apply_patch", "shell_exec", "code_interpreter",
+    "git_status", "git_diff", "git_log", "git_commit",
+    "pdf_extract", "http_request", "web_search",
+    "browser_navigate", "browser_click", "browser_type", "browser_extract",
+    "channel_send", "channel_list", "channel_status",
+    "memory_store", "memory_search",
+    "think", "calculator",
+    "dashboard_create",
+]
+
+# --- Mensajes (recibir/enviar). Descomenta y completa lo que uses. ---
+# [channel.telegram]
+# bot_token = ""
+# allowed_chat_ids = ""
+#
+# [channel.email]
+# smtp_host = "smtp.office365.com"
+# imap_host = "outlook.office365.com"
+# username = ""
+# password = ""
+#
+# [channel.whatsapp]
+# access_token = ""
+# phone_number_id = ""
